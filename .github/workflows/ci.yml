@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore backend
+        run: |
+          dotnet restore CareFlow.API/CareFlow.API.csproj
+          dotnet restore CareFlow.Tests/CareFlow.Tests.csproj
+      - name: Build API
+        run: dotnet build CareFlow.API/CareFlow.API.csproj --configuration Release --no-restore
+      - name: Run tests
+        run: dotnet test CareFlow.Tests/CareFlow.Tests.csproj --configuration Release --no-restore
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/careflow-ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: frontend/careflow-ui/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Build Angular app
+        run: npm run build

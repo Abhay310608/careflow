@@ -6,6 +6,7 @@ on:
 jobs:
   deploy-api:
     runs-on: windows-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -15,10 +16,30 @@ jobs:
         working-directory: backend/CareFlow.API
         run: dotnet publish CareFlow.API.csproj -c Release -o ./publish
       - name: Deploy to MonsterASP.NET via WebDeploy
-        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
-        with:
-          website-name: ${{ secrets.MONSTER_WEBSITE_NAME }}
-          server-computer-name: ${{ secrets.MONSTER_SERVER_COMPUTER_NAME }}
-          server-username: ${{ secrets.MONSTER_SERVER_USERNAME }}
-          server-password: ${{ secrets.MONSTER_SERVER_PASSWORD }}
-          source-path: 'backend/CareFlow.API/publish/'
+        shell: pwsh
+        env:
+          SITE: ${{ secrets.MONSTER_WEBSITE_NAME }}
+          RAW_SERVER: ${{ secrets.MONSTER_SERVER_COMPUTER_NAME }}
+          USER: ${{ secrets.MONSTER_SERVER_USERNAME }}
+          PASS: ${{ secrets.MONSTER_SERVER_PASSWORD }}
+        run: |
+          $msdeploy = "C:\Program Files (x86)\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+          $server = $env:RAW_SERVER.Trim().TrimEnd('/')
+          if ($server -match '^https?://([^/:]+)') {
+            $hostName = $Matches[1]
+          } else {
+            $hostName = ($server -split '[/:]')[0]
+          }
+          $endpoint = "https://${hostName}:8172/msdeploy.axd?site=$($env:SITE)"
+          $publishPath = (Resolve-Path "backend/CareFlow.API/publish").Path
+          Write-Host "Deploying $publishPath to $endpoint (site=$($env:SITE))"
+          & $msdeploy `
+            "-verb:sync" `
+            "-allowUntrusted" `
+            "-retryAttempts:2" `
+            "-retryInterval:2000" `
+            "-enableRule:AppOffline" `
+            "-enableRule:DoNotDeleteRule" `
+            "-source:contentPath=$publishPath" `
+            "-dest:contentPath=$($env:SITE),computerName=$endpoint,username=$($env:USER),password=$($env:PASS),AuthType='Basic'"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

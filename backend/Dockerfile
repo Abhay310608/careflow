@@ -1,6 +1,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
+COPY Directory.Build.props ./
 COPY CareFlow.Core/CareFlow.Core.csproj CareFlow.Core/
 COPY CareFlow.Infrastructure/CareFlow.Infrastructure.csproj CareFlow.Infrastructure/
 COPY CareFlow.API/CareFlow.API.csproj CareFlow.API/

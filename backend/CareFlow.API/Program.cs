@@ -72,7 +72,8 @@ public partial class Program
 
         if (app.Environment.IsDevelopment())
             app.MapOpenApi();
-        else
+        else if (!string.IsNullOrEmpty(builder.Configuration["ASPNETCORE_HTTPS_PORTS"]) ||
+                 !string.IsNullOrEmpty(builder.Configuration["HTTPS_PORT"]))
             app.UseHttpsRedirection();
 
         app.UseCors("Frontend");

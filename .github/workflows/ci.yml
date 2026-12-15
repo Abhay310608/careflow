@@ -61,3 +61,13 @@ jobs:
         run: npm ci
       - name: Build Angular app
         run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and build Docker images
+        run: |
+          cp .env.example .env
+          docker compose config -q
+          docker compose build api web

@@ -58,10 +58,15 @@ public partial class Program
             });
 
         builder.Services.AddAuthorization();
+        var originsCsv = builder.Configuration["AllowedOrigins"];
+        var allowedOrigins = (!string.IsNullOrWhiteSpace(originsCsv)
+                ? originsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                : builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? ["http://localhost:4200"])
+            .Select(o => o.TrimEnd('/'))
+            .ToArray();
+
         builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
-            policy.WithOrigins(
-                    builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ??
-                    ["http://localhost:4200"])
+            policy.WithOrigins(allowedOrigins)
                 .AllowAnyHeader()
                 .AllowAnyMethod()
                 .AllowCredentials()));
@@ -80,6 +85,7 @@ public partial class Program
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.MapGet("/", () => Results.Ok(new { service = "CareFlow.API", status = "running" }));
         app.MapControllers();
         app.MapHub<QueueHub>("/hubs/queue");
 

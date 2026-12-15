@@ -1,0 +1,7 @@
+{
+  "buildCommand": "node set-env.mjs && npm run build",
+  "outputDirectory": "dist/careflow-ui/browser",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

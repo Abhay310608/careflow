@@ -9,17 +9,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<Doctor> Doctors => Set<Doctor>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
+    public DbSet<DoctorSlot> DoctorSlots => Set<DoctorSlot>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        // SQL Server datetime2 omits timezone kind; mark persisted timestamps as UTC on read
-        // so JSON responses include 'Z' and Angular converts them back to local time.
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        configurationBuilder.Properties<DateTime?>().HaveConversion<NullableUtcDateTimeConverter>();
     }
-
-    private sealed class UtcDateTimeConverter() : ValueConverter<DateTime, DateTime>(
-        v => v.Kind == DateTimeKind.Utc ? v : (v.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(v, DateTimeKind.Utc) : v.ToUniversalTime()),
-        v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,5 +42,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasIndex(x => new { x.DoctorId, x.SlotStartUtc })
             .IsUnique()
             .HasFilter("[Status] <> 'Cancelled'");
+
+        modelBuilder.Entity<DoctorSlot>()
+            .HasOne(x => x.Doctor).WithMany().HasForeignKey(x => x.DoctorId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<DoctorSlot>()
+            .HasIndex(x => new { x.DoctorId, x.StartUtc })
+            .IsUnique();
+
+        modelBuilder.Entity<AuditLog>().Property(x => x.UserEmail).HasMaxLength(256);
+        modelBuilder.Entity<AuditLog>().Property(x => x.Action).HasMaxLength(80);
+        modelBuilder.Entity<AuditLog>().Property(x => x.EntityType).HasMaxLength(80);
+        modelBuilder.Entity<AuditLog>().Property(x => x.EntityId).HasMaxLength(100);
+        modelBuilder.Entity<AuditLog>().Property(x => x.Details).HasMaxLength(500);
+        modelBuilder.Entity<AuditLog>().HasIndex(x => x.CreatedAtUtc);
     }
+
+    private sealed class UtcDateTimeConverter() : ValueConverter<DateTime, DateTime>(
+        v => v.Kind == DateTimeKind.Utc ? v : (v.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(v, DateTimeKind.Utc) : v.ToUniversalTime()),
+        v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+    private sealed class NullableUtcDateTimeConverter() : ValueConverter<DateTime?, DateTime?>(
+        v => !v.HasValue ? null : (v.Value.Kind == DateTimeKind.Utc ? v : (v.Value.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v.Value.ToUniversalTime())),
+        v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : null);
 }

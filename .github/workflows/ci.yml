@@ -9,6 +9,14 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: CareFlowCi!Password123
+        ports:
+          - 1433:1433
     defaults:
       run:
         working-directory: backend
@@ -23,7 +31,18 @@ jobs:
           dotnet restore CareFlow.Tests/CareFlow.Tests.csproj
       - name: Build API
         run: dotnet build CareFlow.API/CareFlow.API.csproj --configuration Release --no-restore
-      - name: Run tests
+      - name: Wait for SQL Server
+        run: |
+          for i in {1..30}; do
+            if (echo >/dev/tcp/localhost/1433) 2>/dev/null; then
+              echo "SQL Server is listening on 1433"
+              break
+            fi
+            sleep 2
+          done
+      - name: Run unit and integration tests
+        env:
+          CAREFLOW_TEST_CONNECTION: "Server=localhost,1433;Database={DB};User Id=sa;Password=CareFlowCi!Password123;TrustServerCertificate=True;Connection Timeout=30;"
         run: dotnet test CareFlow.Tests/CareFlow.Tests.csproj --configuration Release --no-restore
 
   frontend:

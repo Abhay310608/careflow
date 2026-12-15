@@ -1,16 +1,36 @@
 using System.Text;
+using System.Threading.RateLimiting;
+using CareFlow.API.Hubs;
 using CareFlow.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
-public partial class Program {
+public partial class Program
+{
     private static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddControllers();
         builder.Services.AddOpenApi();
+        builder.Services.AddSignalR();
+        builder.Services.AddProblemDetails();
+
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("auth", context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "local",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 30,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+        });
 
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is missing.");
@@ -20,17 +40,20 @@ public partial class Program {
         builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
 
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
+            .AddJwtBearer();
+        builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IConfiguration>((options, cfg) =>
             {
+                var key = cfg["Jwt:Key"] ?? jwtKey;
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
                     ValidateAudience = true,
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
-                    ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "CareFlow",
-                    ValidAudience = builder.Configuration["Jwt:Audience"] ?? "CareFlowClient",
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+                    ValidIssuer = cfg["Jwt:Issuer"] ?? "CareFlow",
+                    ValidAudience = cfg["Jwt:Audience"] ?? "CareFlowClient",
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key))
                 };
             });
 
@@ -40,22 +63,26 @@ public partial class Program {
                     builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ??
                     ["http://localhost:4200"])
                 .AllowAnyHeader()
-                .AllowAnyMethod()));
+                .AllowAnyMethod()
+                .AllowCredentials()));
 
         var app = builder.Build();
 
+        app.UseExceptionHandler();
+
         if (app.Environment.IsDevelopment())
             app.MapOpenApi();
+        else
+            app.UseHttpsRedirection();
 
-        app.UseHttpsRedirection();
         app.UseCors("Frontend");
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();
+        app.MapHub<QueueHub>("/hubs/queue");
 
         await SeedData.InitializeAsync(app.Services);
         app.Run();
     }
 }
-
-public partial class Program { }

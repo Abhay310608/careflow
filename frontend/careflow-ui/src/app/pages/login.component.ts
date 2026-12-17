@@ -11,19 +11,35 @@ import { AuthService } from '../core/auth.service';
       <aside class="auth-aside">
         <div>
           <span class="eyebrow" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#ccfbf1">CareFlow ClinicOS</span>
-          <h2 style="margin-top:16px">Seamless clinic check-in &amp; live queue tracking.</h2>
+          <h2>Seamless clinic check-in &amp; live queue tracking.</h2>
           <p>Sign in to manage upcoming visits, download your digital token pass, and watch real-time waiting room updates.</p>
         </div>
-        <ul class="auth-list">
-          <li>✓ Instant daily queue token generation</li>
-          <li>✓ Database-backed zero double-booking</li>
-          <li>✓ Live SignalR status updates</li>
-        </ul>
+
+        <div class="auth-photo-box">
+          <img src="/images/auth-clinic.jpg" alt="Doctor consulting with patient using digital CareFlow tablet" />
+          <div class="auth-photo-caption">Verified CareFlow Specialists · Digital Care &amp; Live Queue</div>
+        </div>
+
+        <div>
+          <ul class="auth-list">
+            <li>✓ Instant daily queue token generation</li>
+            <li>✓ Database-backed zero double-booking</li>
+            <li>✓ Live SignalR status updates</li>
+          </ul>
+          <div class="auth-aside-actions" style="margin-top:14px">
+            <a class="auth-ghost-btn" routerLink="/">← Browse Doctors</a>
+            <a class="auth-ghost-btn" routerLink="/register">Create Patient Account →</a>
+          </div>
+        </div>
       </aside>
 
       <section class="form-card auth-card">
-        <h1 style="font-size:28px; margin-top:0">Welcome back</h1>
-        <p class="muted" style="margin-top:0">Log in to manage your clinic appointments.</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+          <span class="pill">Patient &amp; Admin Access</span>
+          <a class="link-button" routerLink="/">← Back to clinic</a>
+        </div>
+        <h1 style="font-size:28px; margin:0 0 6px">Welcome back</h1>
+        <p class="muted" style="margin:0 0 12px">Log in to manage your clinic appointments and live tokens.</p>
 
         <form (ngSubmit)="submit()">
           <label>Email address
@@ -36,12 +52,13 @@ import { AuthService } from '../core/auth.service';
             </div>
           </label>
           @if (error) { <p class="error">{{ error }}</p> }
-          <button class="primary" [disabled]="busy">{{ busy ? 'Signing in...' : 'Log in' }}</button>
+          <button class="primary" [disabled]="busy">{{ busy ? 'Signing in...' : 'Log in to CareFlow →' }}</button>
         </form>
 
-        <p class="muted" style="margin:18px 0 0; font-size:14px">
-          New to CareFlow? <a routerLink="/register"><strong>Create a patient account</strong></a>
-        </p>
+        <div class="card-cta-row" style="margin-top:16px">
+          <a class="secondary btn-card-action" routerLink="/register">Create patient account</a>
+          <a class="secondary btn-card-action" routerLink="/">Browse specialists</a>
+        </div>
       </section>
     </div>
   `

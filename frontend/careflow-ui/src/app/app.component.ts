@@ -34,7 +34,12 @@ import { AuthService } from './core/auth.service';
           <button type="button" class="nav-logout" (click)="logout()">Log out</button>
         } @else {
           <a routerLink="/login" routerLinkActive="active-link">Log in</a>
-          <a class="nav-cta" routerLink="/register">Get started</a>
+          <a class="nav-cta" routerLink="/register">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+            Book Appointment
+          </a>
         }
       </nav>
     </header>

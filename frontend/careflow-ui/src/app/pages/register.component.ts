@@ -11,19 +11,35 @@ import { AuthService } from '../core/auth.service';
       <aside class="auth-aside">
         <div>
           <span class="eyebrow" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#ccfbf1">Patient Portal</span>
-          <h2 style="margin-top:16px">Book a specialist in under 30 seconds.</h2>
-          <p>Create your CareFlow patient profile to reserve clinic slots and receive an instant queue token pass.</p>
+          <h2>Book a specialist in under 30 seconds.</h2>
+          <p>Create your CareFlow patient profile to reserve clinic slots and receive an instant digital queue token pass.</p>
         </div>
-        <ul class="auth-list">
-          <li>✓ Pick from verified clinic time slots</li>
-          <li>✓ Printable appointment ticket pass</li>
-          <li>✓ Cancel anytime to release the slot</li>
-        </ul>
+
+        <div class="auth-photo-box">
+          <img src="/images/clinic-hero.jpg" alt="CareFlow sunlit clinic reception lounge and digital check-in" />
+          <div class="auth-photo-caption">Modern Reception Lounge · Zero Desk Paperwork</div>
+        </div>
+
+        <div>
+          <ul class="auth-list">
+            <li>✓ Pick from verified clinic time slots</li>
+            <li>✓ Printable appointment ticket pass</li>
+            <li>✓ Cancel anytime to release the slot</li>
+          </ul>
+          <div class="auth-aside-actions" style="margin-top:14px">
+            <a class="auth-ghost-btn" routerLink="/">← Browse Doctors</a>
+            <a class="auth-ghost-btn" routerLink="/login">Sign In Instead →</a>
+          </div>
+        </div>
       </aside>
 
       <section class="form-card auth-card">
-        <h1 style="font-size:28px; margin-top:0">Create patient account</h1>
-        <p class="muted" style="margin-top:0">Free patient registration with instant access.</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+          <span class="pill">Free Registration</span>
+          <a class="link-button" routerLink="/">← Back to clinic</a>
+        </div>
+        <h1 style="font-size:28px; margin:0 0 6px">Create patient account</h1>
+        <p class="muted" style="margin:0 0 12px">Free patient registration with instant slot booking access.</p>
 
         <form (ngSubmit)="submit()">
           <label>Full name
@@ -39,12 +55,13 @@ import { AuthService } from '../core/auth.service';
             </div>
           </label>
           @if (error) { <p class="error">{{ error }}</p> }
-          <button class="primary" [disabled]="busy">{{ busy ? 'Creating account...' : 'Create account' }}</button>
+          <button class="primary" [disabled]="busy">{{ busy ? 'Creating account...' : 'Create account & Book →' }}</button>
         </form>
 
-        <p class="muted" style="margin:18px 0 0; font-size:14px">
-          Already registered? <a routerLink="/login"><strong>Log in</strong></a>
-        </p>
+        <div class="card-cta-row" style="margin-top:16px">
+          <a class="secondary btn-card-action" routerLink="/login">Already registered? Log in</a>
+          <a class="secondary btn-card-action" routerLink="/">Browse specialists</a>
+        </div>
       </section>
     </div>
   `

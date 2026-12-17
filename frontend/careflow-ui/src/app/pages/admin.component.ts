@@ -15,10 +15,13 @@ import { AdminAppointment, AdminSummary, AuditLogEntry, Doctor } from '../core/m
         <h1>Admin command center</h1>
         <p class="muted" style="margin:4px 0 0">Manage live patient queue transitions, doctors, slots, and audit logs.</p>
       </div>
-      <span class="live-badge" [class.online]="realtime.connected()">
-        <span class="pulse-dot"></span>
-        {{ realtime.connected() ? 'Live SignalR' : 'Offline' }}
-      </span>
+      <div class="action-row">
+        <span class="live-badge" [class.online]="realtime.connected()">
+          <span class="pulse-dot"></span>
+          {{ realtime.connected() ? 'Live SignalR' : 'Offline' }}
+        </span>
+        <button type="button" class="secondary" (click)="refreshAll()">↻ Refresh</button>
+      </div>
     </div>
 
     @if (error) { <p class="error">{{ error }}</p> }

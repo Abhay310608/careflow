@@ -6,6 +6,7 @@ import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { QueueRealtimeService } from '../core/queue-realtime.service';
 import { Appointment } from '../core/models';
+import { getDoctorInitials, getDoctorVisual } from '../core/doctor-media';
 
 @Component({
   standalone: true,
@@ -16,10 +17,14 @@ import { Appointment } from '../core/models';
         <h1>My appointments</h1>
         <p class="muted" style="margin:4px 0 0">Track visit progress, print your token pass, or cancel upcoming bookings.</p>
       </div>
-      <span class="live-badge" [class.online]="realtime.connected()">
-        <span class="pulse-dot"></span>
-        {{ realtime.connected() ? 'Live updates' : 'Connecting...' }}
-      </span>
+      <div class="action-row">
+        <span class="live-badge" [class.online]="realtime.connected()">
+          <span class="pulse-dot"></span>
+          {{ realtime.connected() ? 'Live updates' : 'Connecting...' }}
+        </span>
+        <button type="button" class="secondary" (click)="load()">↻ Refresh</button>
+        <a class="primary-sm" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:10px;font-weight:600;font-size:14px" routerLink="/">+ Book Visit</a>
+      </div>
     </div>
 
     <div class="tabs">
@@ -32,7 +37,10 @@ import { Appointment } from '../core/models';
     @if (!filteredItems().length && !error) {
       <section class="panel" style="text-align:center; padding:38px">
         <p class="muted" style="margin-bottom:14px">No appointments match this view yet.</p>
-        <a class="hero-btn-primary" routerLink="/">Browse doctors &amp; book</a>
+        <div class="hero-actions" style="justify-content:center">
+          <a class="hero-btn-primary" routerLink="/">Browse doctors &amp; book</a>
+          <a class="hero-btn-ghost" routerLink="/queue">View Live Queue</a>
+        </div>
       </section>
     }
 
@@ -44,6 +52,9 @@ import { Appointment } from '../core/models';
               <span>{{ a.slotStartUtc | date:'MMM' }}</span>
               <strong>{{ a.slotStartUtc | date:'d' }}</strong>
             </div>
+            @if (photoUrl(a.doctorName); as photo) {
+              <img class="avatar-sm" [src]="photo" [alt]="a.doctorName" />
+            }
             <div>
               <h3>{{ a.doctorName }}</h3>
               <p class="muted" style="margin:3px 0 8px; font-size:14px">{{ a.slotStartUtc | date:'EEEE, MMM d, y · shortTime' }}</p>
@@ -67,6 +78,7 @@ import { Appointment } from '../core/models';
 
           <div class="action-row">
             <button type="button" class="secondary" (click)="selectedTicket = a">Ticket pass</button>
+            <a class="secondary" style="padding:10px 14px;border-radius:10px;font-size:14px;font-weight:600" routerLink="/queue">Queue</a>
             @if (a.status === 'Booked' || a.status === 'CheckedIn') {
               <button type="button" class="danger" (click)="cancel(a.id)">Cancel</button>
             }
@@ -95,7 +107,10 @@ import { Appointment } from '../core/models';
           </div>
 
           <div class="ticket-divider"></div>
-          <p class="muted" style="font-size:11px; margin:0">Ref: {{ t.id }}</p>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
+            <p class="muted" style="font-size:11px; margin:0; overflow:hidden; text-overflow:ellipsis">Ref: {{ t.id }}</p>
+            <button type="button" class="link-button" (click)="copyRef(t.id)">{{ copiedId === t.id ? 'Copied!' : 'Copy Ref' }}</button>
+          </div>
 
           <div class="action-row" style="margin-top:16px">
             <button type="button" class="primary" style="flex:1; margin-top:0" (click)="printTicket()">Print / Save PDF</button>
@@ -114,6 +129,7 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
   items: Appointment[] = [];
   filter: 'all' | 'active' | 'past' = 'all';
   selectedTicket: Appointment | null = null;
+  copiedId = '';
   error = '';
   private sub?: Subscription;
 
@@ -125,6 +141,14 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.sub?.unsubscribe();
+  }
+
+  photoUrl(doctorName: string): string | null {
+    return getDoctorVisual(doctorName).photo;
+  }
+
+  initials(name: string): string {
+    return getDoctorInitials(name);
   }
 
   filteredItems(): Appointment[] {
@@ -155,6 +179,14 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
       next: () => this.load(),
       error: e => this.error = e.error?.message ?? 'Cancellation failed.'
     });
+  }
+
+  copyRef(id: string) {
+    navigator.clipboard?.writeText(id).catch(() => {});
+    this.copiedId = id;
+    setTimeout(() => {
+      if (this.copiedId === id) this.copiedId = '';
+    }, 2000);
   }
 
   printTicket() {

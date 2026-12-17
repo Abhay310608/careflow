@@ -7,10 +7,11 @@ import { AuthService } from '../core/auth.service';
 import { QueueRealtimeService } from '../core/queue-realtime.service';
 import { Appointment } from '../core/models';
 import { getDoctorInitials, getDoctorVisual } from '../core/doctor-media';
+import { TicketModalComponent } from '../core/ticket-modal.component';
 
 @Component({
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, TicketModalComponent],
   template: `
     <div class="section-heading">
       <div>
@@ -57,7 +58,7 @@ import { getDoctorInitials, getDoctorVisual } from '../core/doctor-media';
             }
             <div>
               <h3>{{ a.doctorName }}</h3>
-              <p class="muted" style="margin:3px 0 8px; font-size:14px">{{ a.slotStartUtc | date:'EEEE, MMM d, y · shortTime' }}</p>
+              <p class="muted" style="margin:3px 0 8px; font-size:14px">{{ a.slotStartUtc | date:'EEEE, MMM d, y' }} · {{ a.slotStartUtc | date:'shortTime' }}</p>
               <div class="chip-row">
                 <span class="pill" [attr.data-status]="a.status">{{ a.status }}</span>
                 @if (a.queueToken) {
@@ -87,38 +88,10 @@ import { getDoctorInitials, getDoctorVisual } from '../core/doctor-media';
       }
     </div>
 
-    @if (selectedTicket; as t) {
-      <div class="modal-backdrop" (click)="selectedTicket = null">
-        <div class="ticket-card" (click)="$event.stopPropagation()">
-          <div style="display:flex; justify-content:space-between; align-items:center">
-            <span class="eyebrow">CAREFLOW DIGITAL PASS</span>
-            <span class="pill" [attr.data-status]="t.status">{{ t.status }}</span>
-          </div>
-          <h2 style="margin:14px 0 4px; font-size:34px; color:var(--brand-dark)">Token #{{ t.queueToken }}</h2>
-          <p class="muted" style="margin:0; font-size:13px">Please arrive 10 minutes before your scheduled slot.</p>
-
-          <div class="ticket-divider"></div>
-
-          <div class="ticket-grid">
-            <div><span>Patient</span><strong>{{ auth.currentUser()?.fullName }}</strong></div>
-            <div><span>Specialist</span><strong>{{ t.doctorName }}</strong></div>
-            <div><span>Date</span><strong>{{ t.slotStartUtc | date:'mediumDate' }}</strong></div>
-            <div><span>Time</span><strong>{{ t.slotStartUtc | date:'shortTime' }}</strong></div>
-          </div>
-
-          <div class="ticket-divider"></div>
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
-            <p class="muted" style="font-size:11px; margin:0; overflow:hidden; text-overflow:ellipsis">Ref: {{ t.id }}</p>
-            <button type="button" class="link-button" (click)="copyRef(t.id)">{{ copiedId === t.id ? 'Copied!' : 'Copy Ref' }}</button>
-          </div>
-
-          <div class="action-row" style="margin-top:16px">
-            <button type="button" class="primary" style="flex:1; margin-top:0" (click)="printTicket()">Print / Save PDF</button>
-            <button type="button" class="secondary" (click)="selectedTicket = null">Close</button>
-          </div>
-        </div>
-      </div>
-    }
+    <app-ticket-modal
+      [ticket]="selectedTicket"
+      [patientName]="auth.currentUser()?.fullName || ''"
+      (close)="selectedTicket = null" />
   `
 })
 export class AppointmentsComponent implements OnInit, OnDestroy {
@@ -129,7 +102,6 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
   items: Appointment[] = [];
   filter: 'all' | 'active' | 'past' = 'all';
   selectedTicket: Appointment | null = null;
-  copiedId = '';
   error = '';
   private sub?: Subscription;
 
@@ -179,17 +151,5 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
       next: () => this.load(),
       error: e => this.error = e.error?.message ?? 'Cancellation failed.'
     });
-  }
-
-  copyRef(id: string) {
-    navigator.clipboard?.writeText(id).catch(() => {});
-    this.copiedId = id;
-    setTimeout(() => {
-      if (this.copiedId === id) this.copiedId = '';
-    }, 2000);
-  }
-
-  printTicket() {
-    window.print();
   }
 }

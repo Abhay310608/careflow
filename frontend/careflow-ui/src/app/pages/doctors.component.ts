@@ -6,12 +6,13 @@ import { Subscription } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { QueueRealtimeService } from '../core/queue-realtime.service';
-import { Doctor, DoctorSlot } from '../core/models';
+import { Appointment, Doctor, DoctorSlot } from '../core/models';
 import { getDoctorInitials, getDoctorVisual } from '../core/doctor-media';
+import { TicketModalComponent } from '../core/ticket-modal.component';
 
 @Component({
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, TicketModalComponent],
   template: `
     <section class="hero-split">
       <div>
@@ -184,9 +185,14 @@ import { getDoctorInitials, getDoctorVisual } from '../core/doctor-media';
 
     @if (error) { <p class="error">{{ error }}</p> }
     @if (message) {
-      <p class="success">
-        {{ message }}
-        <a routerLink="/appointments"><strong>View my appointments →</strong></a>
+      <p class="success" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
+        <span>
+          {{ message }}
+          <a routerLink="/appointments"><strong>View my appointments →</strong></a>
+        </span>
+        @if (lastBookedTicket) {
+          <button type="button" class="primary-sm" (click)="bookedTicket = lastBookedTicket">View QR Ticket</button>
+        }
       </p>
     }
 
@@ -388,6 +394,13 @@ import { getDoctorInitials, getDoctorVisual } from '../core/doctor-media';
         </div>
       </div>
     }
+
+    <app-ticket-modal
+      [ticket]="bookedTicket"
+      [patientName]="auth.currentUser()?.fullName || ''"
+      [justBooked]="true"
+      [showAppointmentsLink]="true"
+      (close)="bookedTicket = null" />
   `
 })
 export class DoctorsComponent implements OnInit, OnDestroy {
@@ -406,6 +419,8 @@ export class DoctorsComponent implements OnInit, OnDestroy {
   selectedSlot: Record<string, string> = {};
   photoError: Record<string, boolean> = {};
   activeProfile: Doctor | null = null;
+  bookedTicket: Appointment | null = null;
+  lastBookedTicket: Appointment | null = null;
   error = '';
   message = '';
   private sub?: Subscription;
@@ -525,6 +540,8 @@ export class DoctorsComponent implements OnInit, OnDestroy {
       next: a => {
         this.message = `Booked with ${doctor.fullName}. Your queue token is #${a.queueToken}.`;
         this.error = '';
+        this.lastBookedTicket = a;
+        this.bookedTicket = a;
         delete this.selectedSlot[doctor.id];
         this.loadSlots(doctor.id);
       },

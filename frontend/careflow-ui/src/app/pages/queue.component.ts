@@ -15,7 +15,8 @@ import { QueueResponse } from '../core/models';
         <p class="muted" style="margin:4px 0 0">Updates automatically via SignalR whenever appointments or statuses change.</p>
       </div>
       <span class="live-badge" [class.online]="realtime.connected()">
-        {{ realtime.connected() ? '● Live SignalR' : '○ Connecting...' }}
+        <span class="pulse-dot"></span>
+        {{ realtime.connected() ? 'Live SignalR' : 'Connecting...' }}
       </span>
     </div>
 
@@ -24,16 +25,16 @@ import { QueueResponse } from '../core/models';
     @if (data) {
       <section class="now-serving">
         <div>
-          <p class="eyebrow">NOW SERVING</p>
+          <span class="eyebrow">NOW SERVING</span>
           @if (data.nowServing; as current) {
             <h2>Token #{{ current.queueToken }} · {{ current.doctor }}</h2>
-            <p class="muted" style="margin:4px 0 0">
-              {{ current.slotStartUtc | date:'shortTime' }}
+            <p class="muted" style="margin:6px 0 0">
+              Scheduled {{ current.slotStartUtc | date:'shortTime' }}
               @if (current.patient) { · {{ current.patient }} }
             </p>
           } @else {
             <h2>Waiting for next consultation</h2>
-            <p class="muted" style="margin:4px 0 0">No patient is currently inside a consultation room.</p>
+            <p class="muted" style="margin:6px 0 0">No patient is currently inside a consultation room.</p>
           }
         </div>
         <div class="waiting-pill">
@@ -42,14 +43,22 @@ import { QueueResponse } from '../core/models';
         </div>
       </section>
 
-      <div class="stack" style="margin-top:20px">
-        @for (item of data.items; track item.id) {
+      <div class="section-heading" style="margin-top:28px">
+        <h2>Active queue</h2>
+        <span class="muted" style="font-size:13px">{{ data.items.length }} entry(ies) visible</span>
+      </div>
+
+      <div class="stack">
+        @for (item of data.items; track item.id; let i = $index) {
           <article class="list-card">
             <div>
               <h3>{{ item.doctor }}</h3>
-              <p style="margin:4px 0">
+              <p class="muted" style="margin:4px 0 8px; font-size:14px">
                 {{ item.slotStartUtc | date:'shortTime' }}
-                @if (item.patient) { · <strong>{{ item.patient }}</strong> }
+                @if (item.patient) { · <strong style="color:var(--ink)">{{ item.patient }}</strong> }
+                @if (item.status !== 'InConsultation') {
+                  · Est. wait ~{{ (i + 1) * (item.consultationMinutes ?? 30) }} min
+                }
               </p>
               <span class="pill" [attr.data-status]="item.status">{{ item.status }}</span>
             </div>
@@ -57,7 +66,9 @@ import { QueueResponse } from '../core/models';
           </article>
         }
         @if (!data.items.length && !error) {
-          <p class="muted">No active queue entries for today.</p>
+          <section class="panel" style="text-align:center; padding:32px">
+            <p class="muted" style="margin:0">No active queue entries for today.</p>
+          </section>
         }
       </div>
     }

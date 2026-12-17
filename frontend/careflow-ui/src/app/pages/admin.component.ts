@@ -16,7 +16,8 @@ import { AdminAppointment, AdminSummary, AuditLogEntry, Doctor } from '../core/m
         <p class="muted" style="margin:4px 0 0">Manage live patient queue transitions, doctors, slots, and audit logs.</p>
       </div>
       <span class="live-badge" [class.online]="realtime.connected()">
-        {{ realtime.connected() ? '● Live SignalR' : '○ Offline' }}
+        <span class="pulse-dot"></span>
+        {{ realtime.connected() ? 'Live SignalR' : 'Offline' }}
       </span>
     </div>
 
@@ -50,10 +51,10 @@ import { AdminAppointment, AdminSummary, AuditLogEntry, Doctor } from '../core/m
 
     <div class="tabs">
       <button type="button" class="chip" [class.active]="tab === 'appointments'" (click)="tab = 'appointments'">
-        Queue & Appointments ({{ totalAppointments }})
+        Queue &amp; Appointments ({{ totalAppointments }})
       </button>
       <button type="button" class="chip" [class.active]="tab === 'doctors'" (click)="tab = 'doctors'">
-        Doctors & Slots ({{ doctors.length }})
+        Doctors &amp; Slots ({{ doctors.length }})
       </button>
       <button type="button" class="chip" [class.active]="tab === 'audit'" (click)="loadAudit(); tab = 'audit'">
         Audit Log ({{ audit.length }})
@@ -62,9 +63,15 @@ import { AdminAppointment, AdminSummary, AuditLogEntry, Doctor } from '../core/m
 
     @if (tab === 'appointments') {
       <section class="panel">
-        <div class="toolbar" style="margin-bottom:16px">
-          <input class="search-input" type="search" placeholder="Filter by patient, email, or doctor..."
-            [(ngModel)]="apptSearch" (ngModelChange)="loadAppointments()" />
+        <div class="toolbar" style="margin-bottom:16px; border:0; padding:0; box-shadow:none">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+              <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <input class="search-input" type="search" placeholder="Filter by patient, email, or doctor..."
+              [(ngModel)]="apptSearch" (ngModelChange)="loadAppointments()" />
+          </div>
           <select class="select-input" [(ngModel)]="apptStatus" (ngModelChange)="loadAppointments()">
             <option value="">All statuses</option>
             <option value="Booked">Booked</option>
@@ -80,8 +87,8 @@ import { AdminAppointment, AdminSummary, AuditLogEntry, Doctor } from '../core/m
           @for (a of appointments; track a.id) {
             <article class="list-card">
               <div>
-                <h3>#{{ a.queueToken }} · {{ a.patient }} <span class="muted">({{ a.patientEmail }})</span></h3>
-                <p style="margin:4px 0">{{ a.doctor }} · {{ a.department }} · {{ a.slotStartUtc | date:'medium' }}</p>
+                <h3>#{{ a.queueToken }} · {{ a.patient }} <span class="muted" style="font-weight:500">({{ a.patientEmail }})</span></h3>
+                <p class="muted" style="margin:4px 0 8px; font-size:13px">{{ a.doctor }} · {{ a.department }} · {{ a.slotStartUtc | date:'medium' }}</p>
                 <span class="pill" [attr.data-status]="a.status">{{ a.status }}</span>
               </div>
               <div class="action-row">
@@ -115,7 +122,7 @@ import { AdminAppointment, AdminSummary, AuditLogEntry, Doctor } from '../core/m
           <button type="submit" class="primary-sm">Add Doctor</button>
         </form>
 
-        <div class="toolbar" style="margin:18px 0 12px">
+        <div class="toolbar" style="margin:18px 0 12px; border:0; padding:0; box-shadow:none">
           <label class="inline-label">
             Generate slots for date:
             <input type="date" [(ngModel)]="slotDate" />
@@ -127,7 +134,7 @@ import { AdminAppointment, AdminSummary, AuditLogEntry, Doctor } from '../core/m
             <article class="list-card">
               <div>
                 <h3>{{ d.fullName }}</h3>
-                <p style="margin:4px 0">{{ d.specialty }} · {{ d.department }} · {{ d.consultationMinutes }} min</p>
+                <p class="muted" style="margin:4px 0 8px; font-size:13px">{{ d.specialty }} · {{ d.department }} · {{ d.consultationMinutes }} min</p>
                 <span class="pill" [attr.data-status]="d.isActive ? 'Booked' : 'Cancelled'">
                   {{ d.isActive ? 'Active' : 'Inactive' }}
                 </span>
@@ -147,11 +154,14 @@ import { AdminAppointment, AdminSummary, AuditLogEntry, Doctor } from '../core/m
     @if (tab === 'audit') {
       <section class="panel">
         <h3>Recent audit log</h3>
-        <div class="stack">
+        <div class="stack" style="margin-top:14px">
           @for (log of audit; track log.id) {
             <article class="list-card">
               <div>
-                <strong>{{ log.action }}</strong> · <span class="muted">{{ log.entityType }} ({{ log.entityId }})</span>
+                <div class="chip-row" style="margin-bottom:6px">
+                  <span class="pill">{{ log.action }}</span>
+                  <span class="muted" style="font-size:12px">{{ log.entityType }} · {{ log.entityId }}</span>
+                </div>
                 <p style="margin:4px 0">{{ log.details }}</p>
                 <small class="muted">{{ log.userEmail || 'system' }} · {{ log.createdAtUtc | date:'medium' }}</small>
               </div>

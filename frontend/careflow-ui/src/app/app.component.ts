@@ -21,7 +21,9 @@ import { AuthService } from './core/auth.service';
       <nav>
         <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">Doctors</a>
         @if (auth.isLoggedIn) {
-          <a routerLink="/appointments" routerLinkActive="active-link">My appointments</a>
+          @if (auth.currentUser()?.role === 'Patient') {
+            <a routerLink="/appointments" routerLinkActive="active-link">My appointments</a>
+          }
           <a routerLink="/queue" routerLinkActive="active-link">Live queue</a>
           @if (auth.currentUser()?.role === 'Admin') {
             <a routerLink="/admin" routerLinkActive="active-link">Admin</a>

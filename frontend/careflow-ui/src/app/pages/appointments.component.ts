@@ -34,15 +34,26 @@ import { TicketModalComponent } from '../core/ticket-modal.component';
       <button type="button" class="chip" [class.active]="filter === 'past'" (click)="filter = 'past'">Completed & Cancelled</button>
     </div>
 
-    @if (error) { <p class="error">{{ error }}</p> }
-    @if (!filteredItems().length && !error) {
+    @if (auth.currentUser()?.role === 'Admin') {
       <section class="panel" style="text-align:center; padding:38px">
-        <p class="muted" style="margin-bottom:14px">No appointments match this view yet.</p>
+        <h2 style="margin:0 0 8px">Signed in as Clinic Admin</h2>
+        <p class="muted" style="margin-bottom:16px">Manage all patient appointments, queue check-ins, doctors, and slots from the Admin Command Center.</p>
         <div class="hero-actions" style="justify-content:center">
-          <a class="hero-btn-primary" routerLink="/">Browse doctors &amp; book</a>
+          <a class="hero-btn-primary" routerLink="/admin">Open Admin Command Center →</a>
           <a class="hero-btn-ghost" routerLink="/queue">View Live Queue</a>
         </div>
       </section>
+    } @else {
+      @if (error) { <p class="error">{{ error }}</p> }
+      @if (!filteredItems().length && !error) {
+        <section class="panel" style="text-align:center; padding:38px">
+          <p class="muted" style="margin-bottom:14px">No appointments match this view yet.</p>
+          <div class="hero-actions" style="justify-content:center">
+            <a class="hero-btn-primary" routerLink="/">Browse doctors &amp; book</a>
+            <a class="hero-btn-ghost" routerLink="/queue">View Live Queue</a>
+          </div>
+        </section>
+      }
     }
 
     <div class="stack">
@@ -139,6 +150,7 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
   }
 
   load() {
+    if (this.auth.currentUser()?.role !== 'Patient') return;
     this.api.myAppointments().subscribe({
       next: x => this.items = x,
       error: e => this.error = e.error?.message ?? 'Could not load appointments.'

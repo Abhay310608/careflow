@@ -76,7 +76,7 @@ export class LoginComponent {
     this.busy = true;
     this.error = '';
     this.auth.login(this.email, this.password).subscribe({
-      next: () => this.router.navigateByUrl('/'),
+      next: res => this.router.navigateByUrl(res.role === 'Admin' ? '/admin' : '/'),
       error: e => {
         this.error = e.error?.message ?? 'Login failed. Check the API and credentials.';
         this.busy = false;

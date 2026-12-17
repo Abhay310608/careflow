@@ -262,17 +262,23 @@ import { getDoctorInitials, getDoctorVisual } from '../core/doctor-media';
 
           <div class="card-cta-row">
             @if (auth.isLoggedIn && auth.currentUser()?.role === 'Patient') {
-              <button
-                type="button"
-                class="primary-sm btn-card-action"
-                [disabled]="!selectedSlot[doctor.id]"
-                (click)="book(doctor)">
-                @if (selectedSlot[doctor.id]; as chosen) {
+              @if (selectedSlot[doctor.id]; as chosen) {
+                <button type="button" class="primary-sm btn-card-action" (click)="book(doctor)">
                   Book · {{ chosen | date:'shortTime' }}
-                } @else {
-                  Select a slot
-                }
-              </button>
+                </button>
+              } @else if (hasAvailableSlot(doctor.id)) {
+                <button type="button" class="primary-sm btn-card-action" (click)="pickNextOpenSlot(doctor.id)">
+                  Select Next Open Slot
+                </button>
+              } @else if (selectedDate !== tomorrowStr) {
+                <button type="button" class="secondary btn-card-action" (click)="setPresetDate(tomorrowStr)">
+                  Check Tomorrow →
+                </button>
+              } @else {
+                <button type="button" class="secondary btn-card-action" (click)="loadSlots(doctor.id)">
+                  ↻ Refresh Slots
+                </button>
+              }
             } @else if (!auth.isLoggedIn) {
               <a class="primary-sm btn-card-action" routerLink="/login">Log in to book</a>
               <a class="secondary btn-card-action" routerLink="/register">Register</a>
@@ -360,9 +366,19 @@ import { getDoctorInitials, getDoctorVisual } from '../core/doctor-media';
 
           <div class="action-row">
             @if (auth.isLoggedIn && auth.currentUser()?.role === 'Patient') {
-              <button type="button" class="primary" style="flex:1; margin-top:0" [disabled]="!selectedSlot[doc.id]" (click)="book(doc); activeProfile = null">
-                Confirm booking
-              </button>
+              @if (selectedSlot[doc.id]; as chosen) {
+                <button type="button" class="primary" style="flex:1; margin-top:0" (click)="book(doc); activeProfile = null">
+                  Confirm booking · {{ chosen | date:'shortTime' }}
+                </button>
+              } @else if (hasAvailableSlot(doc.id)) {
+                <button type="button" class="primary" style="flex:1; margin-top:0" (click)="pickNextOpenSlot(doc.id)">
+                  Select Next Open Slot
+                </button>
+              } @else {
+                <button type="button" class="secondary" style="flex:1" (click)="setPresetDate(tomorrowStr)">
+                  Check Tomorrow's Slots
+                </button>
+              }
             } @else if (!auth.isLoggedIn) {
               <a class="primary-sm btn-card-action" routerLink="/login" (click)="activeProfile = null">Log in to book</a>
               <a class="secondary btn-card-action" routerLink="/register" (click)="activeProfile = null">Create account</a>

@@ -25,34 +25,7 @@ public static class SeedData
             await db.SaveChangesAsync();
         }
 
-        if (!await db.DoctorSlots.AnyAsync())
-        {
-            var doctors = await db.Doctors.Where(d => d.IsActive).ToListAsync();
-            var localToday = DateTime.Now.Date;
-            var slots = new List<DoctorSlot>();
-
-            foreach (var doctor in doctors)
-            {
-                var step = Math.Clamp(doctor.ConsultationMinutes, 10, 120);
-                for (var dayOffset = 0; dayOffset <= 1; dayOffset++)
-                {
-                    var day = localToday.AddDays(dayOffset);
-                    var start = day.AddHours(9);
-                    var end = day.AddHours(17);
-                    for (var cursor = start; cursor < end; cursor = cursor.AddMinutes(step))
-                    {
-                        slots.Add(new DoctorSlot
-                        {
-                            DoctorId = doctor.Id,
-                            StartUtc = DateTime.SpecifyKind(cursor, DateTimeKind.Local).ToUniversalTime()
-                        });
-                    }
-                }
-            }
-
-            db.DoctorSlots.AddRange(slots);
-            await db.SaveChangesAsync();
-        }
+        await EnsureUpcomingSlotsAsync(db);
 
         var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var email = config["BootstrapAdmin:Email"];
@@ -64,6 +37,51 @@ public static class SeedData
             var admin = new User { FullName = "CareFlow Administrator", Email = email.ToLowerInvariant(), Role = "Admin" };
             admin.PasswordHash = hasher.HashPassword(admin, password);
             db.Users.Add(admin);
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private static async Task EnsureUpcomingSlotsAsync(AppDbContext db)
+    {
+        var doctors = await db.Doctors.Where(d => d.IsActive).ToListAsync();
+        if (doctors.Count == 0) return;
+
+        var utcToday = DateTime.UtcNow.Date;
+        var candidates = new List<(Guid DoctorId, DateTime StartUtc)>();
+
+        foreach (var doctor in doctors)
+        {
+            var step = Math.Clamp(doctor.ConsultationMinutes, 10, 120);
+            for (var dayOffset = 0; dayOffset < 7; dayOffset++)
+            {
+                var day = utcToday.AddDays(dayOffset);
+                // 03:30 UTC - 16:00 UTC covers 09:00 AM - 09:30 PM IST (and daytime UTC)
+                var start = day.AddHours(3).AddMinutes(30);
+                var end = day.AddHours(16);
+                for (var cursor = start; cursor < end; cursor = cursor.AddMinutes(step))
+                {
+                    candidates.Add((doctor.Id, DateTime.SpecifyKind(cursor, DateTimeKind.Utc)));
+                }
+            }
+        }
+
+        var minUtc = candidates.Min(c => c.StartUtc);
+        var maxUtc = candidates.Max(c => c.StartUtc);
+        var existingPairs = (await db.DoctorSlots
+                .Where(s => s.StartUtc >= minUtc && s.StartUtc <= maxUtc)
+                .Select(s => new { s.DoctorId, s.StartUtc })
+                .ToListAsync())
+            .Select(s => (s.DoctorId, s.StartUtc))
+            .ToHashSet();
+
+        var toAdd = candidates
+            .Where(c => !existingPairs.Contains(c))
+            .Select(c => new DoctorSlot { DoctorId = c.DoctorId, StartUtc = c.StartUtc })
+            .ToList();
+
+        if (toAdd.Count > 0)
+        {
+            db.DoctorSlots.AddRange(toAdd);
             await db.SaveChangesAsync();
         }
     }

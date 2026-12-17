@@ -499,8 +499,13 @@ export class DoctorsComponent implements OnInit, OnDestroy {
   }
 
   loadSlots(doctorId: string) {
-    this.api.doctorSlots(doctorId, this.selectedDate).subscribe({
-      next: slots => this.slotsByDoctor[doctorId] = slots,
+    const requestedDate = this.selectedDate;
+    this.api.doctorSlots(doctorId, requestedDate).subscribe({
+      next: slots => {
+        if (this.selectedDate === requestedDate) {
+          this.slotsByDoctor[doctorId] = slots;
+        }
+      },
       error: () => {}
     });
   }
